@@ -44,6 +44,19 @@ class TestCLI(unittest.TestCase):
         _merge_command(args)
         self.assertTrue(args.update)
 
+    def test_parser_online_flag(self):
+        p = build_parser()
+        args = p.parse_args(["--online", "--port", "9090"])
+        _merge_command(args)
+        self.assertTrue(args.online)
+        self.assertEqual(args.port, 9090)
+
+    def test_parser_online_subcommand(self):
+        p = build_parser()
+        args = p.parse_args(["online"])
+        _merge_command(args)
+        self.assertTrue(args.online)
+
 
 if __name__ == "__main__":
     unittest.main()

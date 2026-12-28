@@ -33,6 +33,7 @@ examples:
   fiver --stop           stop server
   fiver --status         show status
   fiver --once           one mirror session
+  fiver --online         global QR via verified HTTPS tunnel -> browser screen share
   fiver --doctor         check adb/scrcpy
   fiver --init           write config file
 
@@ -43,6 +44,7 @@ install (one-liner, after you push to GitHub):
 
     g = p.add_argument_group("actions (pick one)")
     g.add_argument("--easy", "--beginner", action="store_true", help="interactive beginner setup & auto-connect guide")
+    g.add_argument("--online", action="store_true", help="global QR (verified HTTPS tunnel with fallback) — scan to auto-share phone screen")
     g.add_argument("--update", action="store_true", help="check for & install new updates from GitHub")
     g.add_argument("--start", action="store_true", help="start the control server")
     g.add_argument("--stop", action="store_true", help="stop the control server")
@@ -68,6 +70,7 @@ install (one-liner, after you push to GitHub):
         action="store_true",
         help=argparse.SUPPRESS,  # internal daemon entry
     )
+    p.add_argument("--port", type=int, default=8080, help="port for --online / web pairing (default: 8080)")
     p.add_argument("-v", "--verbose", action="store_true", help="debug logging")
     p.add_argument("-c", "--config", default="", help="path to config file")
 
@@ -76,7 +79,7 @@ install (one-liner, after you push to GitHub):
         "command",
         nargs="?",
         default="",
-        help="optional subcommand: easy|start|stop|restart|status|once|doctor|init|update",
+        help="optional subcommand: easy|online|start|stop|restart|status|once|doctor|init|update",
     )
     return p
 
@@ -89,6 +92,7 @@ def _merge_command(args: argparse.Namespace) -> None:
     mapping = {
         "easy": "easy",
         "beginner": "easy",
+        "online": "online",
         "update": "update",
         "upgrade": "update",
         "start": "start",
@@ -113,6 +117,7 @@ def _merge_command(args: argparse.Namespace) -> None:
 def _action_count(args: argparse.Namespace) -> int:
     keys = (
         "easy",
+        "online",
         "update",
         "start",
         "stop",
@@ -171,6 +176,9 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.easy:
         sys.exit(cmd_easy(cfg))
+
+    if args.online:
+        sys.exit(cmd_online(cfg, port=args.port))
 
     if args.status:
         sys.exit(cmd_status(cfg))
@@ -346,6 +354,11 @@ def cmd_setup_wifi(cfg) -> int:
         return 1
 
 
+def cmd_online(cfg, port: int = 8080) -> int:
+    from .online import run_online
+    return run_online(cfg, port=port)
+
+
 def cmd_easy(cfg) -> int:
     print(render(), end="")
     print("================================================================")
@@ -362,10 +375,11 @@ def cmd_easy(cfg) -> int:
     print("      2. Go to Settings -> Developer Options -> turn ON 'USB Debugging'.")
     print("      3. Plug USB cable into computer.")
     print("      4. Unlock phone screen and tap 'ALLOW USB Debugging' when prompted.\n")
-    print("    OPTION B (No Developer Mode / No USB Debugging):")
-    print("      If you prefer not to enable Developer Options on your phone:")
-    print("      Install a local Screen Streaming / Companion App (e.g. Screen Stream or RustDesk)")
-    print("      from Google Play or F-Droid on your phone for direct local Wi-Fi mirroring.\n")
+    print("    OPTION B (No Developer Mode / No USB Debugging, No App Install):")
+    print("      Run: fiver --setup-wifi  and select your phone on the network.")
+    print("      If ADB is unavailable, fiver shows a QR code for your phone:")
+    print("      scan it -> allow camera + screen access -> tap 'Pair & Share Screen'.")
+    print("      Everything runs in the phone browser (no APK download/install).\n")
     print("----------------------------------------------------------------")
     print("Checking dependencies (adb and scrcpy)...")
     adb = ADB(cfg.adb_path)

@@ -42,8 +42,12 @@ Android security **does not allow** full remote screen control without one of tw
 1. **Option A (Built-in / Official - Recommended):** One-time USB debugging / Wireless setup.
    - Run `fiver --easy` for an interactive beginner wizard.
    - Enable USB Debugging once on phone -> Tap "Allow" on phone screen -> Wireless or USB control works instantly.
-2. **Option B (Companion App / No Developer Mode):**
-   - If you do not want to enable Developer options, install a local screen streaming app on your phone (e.g. Screen Stream or RustDesk) from Play Store / F-Droid to mirror over local Wi-Fi.
+2. **Option B (Browser Pairing / No Developer Mode, No Install):**
+   - Run `fiver --setup-wifi` and let it scan your Wi-Fi devices.
+   - When ADB is unavailable, fiver shows a QR code for your phone.
+   - Scan the QR code with your phone camera -> the browser opens (nothing to install).
+   - Allow **camera** and **screen sharing** access, then tap **Pair & Share Screen**.
+   - The screen streams to the desktop viewer; a background worker keeps sending frames while the page stays open.
 
 If any software claims full control of a stock phone with zero authorization or phone app, treat it as malware.
 
@@ -144,6 +148,7 @@ fiver --stop        # stop everything
 | Command | Meaning |
 |---------|---------|
 | `fiver --easy` | Guided setup & auto-connect wizard (beginner-friendly) |
+| `fiver --online` | Global QR (verified public tunnel with fallback) → scan to auto-share phone screen to browser |
 | `fiver --update` | Check for GitHub release/repo updates & install |
 | `fiver --start` | Start server (background) |
 | `fiver --start --fg` | Start in this terminal |
@@ -226,6 +231,51 @@ fiver --setup-wifi
 fiver --start
 # cable can be unplugged
 ```
+
+No USB debugging / no developer mode? `fiver --setup-wifi` falls back to
+browser pairing: scan the QR code, allow camera + screen access, and tap
+**Pair & Share Screen** — no APK or app install required.
+
+### Global online QR (`fiver --online`)
+
+```bash
+fiver --online
+# optional: fiver --online --port 8080
+```
+
+This is the fastest zero-setup path. It shows **two links**:
+
+1. **DESKTOP DASHBOARD (local link)** — e.g.
+   `http://localhost:8080/desktop?admin=...` — shows **all connected devices**
+   in a live grid. It also shows the share QR until someone connects.
+2. **SHARE LINK (public HTTPS tunnel)** — e.g.
+   `https://....serveousercontent.com/?pair=...` — send this to anyone (and it
+   is printed as a QR code). When they open it, nothing is installed: their
+   browser asks for screen access (tap anywhere if required) and their screen
+   is added automatically to the desktop dashboard.
+
+How it works:
+
+- Starts the local mirror server and tries a **Cloudflare Quick Tunnel**
+  first (official `cloudflared` binary is auto-downloaded to `~/.fiver/bin/`
+  once if it is not already installed).
+- **Verifies that the public link actually reaches the local server** before
+  showing the QR. If Cloudflare's quick-tunnel DNS is broken/blocked (the
+  usual cause of "DNS could not be found" on the phone), it automatically
+  falls back to **Tunnelmole** (`*.tunnelmole.net`, via `npx` if Node.js is
+  installed), then **serveo.net** (`*.serveousercontent.com`), then
+  **Pinggy** (`*.pinggy-free.link`) — verifying each link too. Pinggy shows a
+  one-time "Enter site" page in browsers.
+- Opens the desktop dashboard automatically in your browser.
+- Every person who opens the share link gets their own device card/stream, so
+  multiple phones/desktops can connect at the same time.
+- The dashboard/stream endpoints are protected by a local admin token; the
+  public share link only lets browsers share their own screen.
+- Press `Ctrl+C` to stop the server and tunnel.
+
+If the tunnel cannot be created (offline / blocked network), fiver falls back
+to a local HTTPS share link so browser screen capture still works on the same
+Wi-Fi.
 
 Different networks (home vs mobile data):
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- Added `fiver --online`: prints two links — a local desktop dashboard showing
+  all connected devices, and a verified public HTTPS share link/QR anyone can
+  open to share their screen automatically (no APK/app install, multi-device).
+- Replaced APK download flow with browser pairing (camera + screen permission,
+  background worker/service worker, pairing token).
+- Robust tunnel handling: uses installed `cloudflared` or auto-downloads to
+  `~/.fiver/bin/`, retries HTTP/2, verifies the public link is reachable, and
+  falls back to Tunnelmole / serveo.net / Pinggy if Cloudflare quick-tunnel DNS
+  fails (fixes phone "DNS could not be found"), then local HTTPS as last
+  resort. Phone frame uploads are pipelined so higher-latency tunnels still
+  stream smoothly.
+
 ## 2.0.0
 
 - Python rewrite of fiver as a terminal CLI
